@@ -1,169 +1,540 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EUR/USD AI Trading Simulation</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EUR/USD | Quant Terminal</title>
+
 <style>
-:root{--bg:#0a0e14;--pn:#0f141b;--pn2:#131a23;--bd:#1f2a37;--tx:#d6dde6;--mu:#7b8898;--up:#2ebd85;--dn:#f6465d;--bl:#4c8dff;--am:#f0b429;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root {
+  --bg:#080d0b;
+  --panel:#0e1512;
+  --panel2:#121c17;
+  --border:#203229;
+  --text:#e2ebe5;
+  --muted:#82948a;
+  --green:#25c783;
+  --green2:#168b5b;
+  --red:#f05b66;
+  --mono:ui-monospace,Consolas,monospace;
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:13px/1.5 Inter,system-ui,sans-serif;
+  min-height:100vh;
+}
 button,input{font:inherit;color:inherit}
-button{background:var(--pn2);border:1px solid var(--bd);border-radius:4px;padding:5px 11px;cursor:pointer;white-space:nowrap}
-button:hover:not(:disabled){border-color:#33445a;background:#18212c}
-button:disabled{opacity:.4;cursor:not-allowed}
-input{width:100%;background:#0b1016;border:1px solid var(--bd);border-radius:4px;padding:5px 7px;font-family:var(--mono)}
-input:focus{outline:1px solid var(--bl);border-color:var(--bl)}
-code{font-family:var(--mono);background:#0004;padding:1px 5px;border-radius:3px}
-.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu)}
-
-header{display:flex;align-items:center;gap:16px;padding:8px 14px;background:var(--pn);border-bottom:1px solid var(--bd);flex-wrap:wrap}
-.brand{font-weight:700;font-size:16px;letter-spacing:.5px}
-.brand small{color:var(--mu);font-weight:400;font-size:11px;margin-left:8px;letter-spacing:0}
-.tick{display:flex;gap:10px;align-items:baseline;font-family:var(--mono)}
-#date{color:var(--mu)}#price{font-size:18px;font-weight:600}#chg{font-size:12px}
-.badge{padding:3px 9px;border-radius:3px;font-size:11px;font-weight:600;letter-spacing:.4px;border:1px solid}
-.badge.ok{color:var(--up);border-color:var(--up);background:#2ebd8514}
-.badge.bad{color:var(--dn);border-color:var(--dn);background:#f6465d14}
-.badge.wait{color:var(--am);border-color:var(--am);background:#f0b42914}
-.ctrls{display:flex;gap:6px;margin-left:auto;align-items:center;flex-wrap:wrap}
+button{
+  background:#17231c;border:1px solid var(--border);
+  border-radius:5px;padding:8px 13px;cursor:pointer;
+  transition:.2s;
+}
+button:hover:not(:disabled){border-color:var(--green);background:#1b3024}
+button:disabled{opacity:.35;cursor:not-allowed}
+input {
+  width: 100%;
+  background: #090f0c;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  min-height: 32px;
+}
+header{
+  min-height:65px;padding:12px 24px;
+  display:flex;align-items:center;gap:24px;
+  background:#0c130f;border-bottom:1px solid var(--border);
+  flex-wrap:wrap;
+}
+.brand{font-size:17px;font-weight:800;letter-spacing:1px}
+.brand small{display:block;font-size:10px;color:var(--muted);letter-spacing:2px}
+.tick{display:flex;gap:12px;align-items:center;font-family:var(--mono)}
+#date{color:var(--muted)}
+#price{font-size:21px;font-weight:700}
+#chg{font-size:12px}
+.ctrls{display:flex;gap:7px;margin-left:auto;align-items:center;flex-wrap:wrap}
 .seg{display:inline-flex}
-.seg button{border-radius:0;margin-left:-1px}
-.seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}
-.seg button:last-child{border-radius:0 4px 4px 0}
-.seg button.on{background:var(--bl);border-color:var(--bl);color:#fff}
-.seg.wide{display:flex}.seg.wide button{flex:1}
-#banner{background:#3a1218;color:#ffb4bd;border-bottom:1px solid #6b1f2b;padding:7px 14px;font-size:12px}
+.seg button{border-radius:4px;margin-right:3px}
+.seg button.on{background:#174e35;border-color:var(--green);color:#7df0b5}
+.badge{
+  padding:4px 10px;border-radius:4px;font-size:10px;
+  font-weight:700;letter-spacing:1px;border:1px solid;
+}
+.badge.ok{color:var(--green);border-color:#267b51;background:#10251a}
+.badge.bad{color:var(--red);border-color:#77343b;background:#281316}
+.badge.wait{color:#e7bd60;border-color:#806c38;background:#211d10}
+#banner{background:#301619;color:#ffb4bd;padding:10px 20px}
 
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
-#chartwrap{position:relative;min-height:0}#chart{position:absolute;inset:0}
-aside{overflow-y:auto;border-left:1px solid var(--bd);background:var(--pn);padding:10px;display:flex;flex-direction:column;gap:10px}
-.card{background:var(--pn2);border:1px solid var(--bd);border-radius:6px;padding:10px 12px}
-h3{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--mu)}
-.row{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
-.row b{font-family:var(--mono);font-size:15px}
-
-.sig{text-align:center;font-size:30px;font-weight:800;letter-spacing:2px;padding:10px;border-radius:6px;border:1px solid var(--bd);color:var(--mu)}
-.sig.long{color:var(--up);background:#2ebd8518;border-color:var(--up)}
-.sig.short{color:var(--dn);background:#f6465d18;border-color:var(--dn)}
-.convw{position:relative;margin-top:10px}
-.conv{position:relative;height:14px;border-radius:3px;overflow:hidden;background:#ffffff0a}
-.z{position:absolute;top:0;bottom:0}.z.l{left:0;background:#f6465d66}.z.m{background:#ffffff1c}.z.h{background:#2ebd8566}
-.ptr{position:absolute;top:-4px;height:22px;width:3px;background:#fff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 6px #fff9;transition:left .25s}
-.cl{position:relative;height:16px;margin-top:4px;font:11px var(--mono);color:var(--mu)}
-.cl span{position:absolute;white-space:nowrap;top:0}
-#tl{transform:translateX(-100%);color:var(--dn)}#tu{color:var(--up)}
-.mb{display:grid;grid-template-columns:104px 1fr 50px;gap:8px;align-items:center;margin:7px 0;font-size:12px}
-.bar{position:relative;height:8px;background:#ffffff10;border-radius:4px}
-.bar i{display:block;height:100%;width:0;border-radius:4px;background:var(--bl);transition:width .25s}
-.bar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#ffffff55}
-.mb b{font:500 12px var(--mono);text-align:right}
-
-.manual{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
-.buy{border-color:var(--up)!important;color:var(--up)}.sell{border-color:var(--dn)!important;color:var(--dn)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grid2 label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mu)}
-.grid2 small{color:var(--am);font-family:var(--mono)}
-h4{margin:12px 0 6px;font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--mu)}
-.kv{display:flex;justify-content:space-between;padding:2px 0;font-family:var(--mono)}
-.prow{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-.pill{display:inline-block;padding:1px 8px;border-radius:3px;font-size:11px;font-weight:700;letter-spacing:.5px}
-.pill.long{background:#2ebd8522;color:var(--up)}.pill.short{background:#f6465d22;color:var(--dn)}
-
-#bottom{height:250px;border-top:1px solid var(--bd);background:var(--pn);display:flex;flex-direction:column;min-height:0}
-#kpis{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--bd)}
-.kpi{padding:7px 14px;border-right:1px solid var(--bd)}.kpi:last-child{border-right:0}
-.kpi span{display:block;font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--mu)}
-.kpi b{font:600 15px var(--mono)}
-.tbar{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 0}.tbar h3{margin:0}
-.tw{flex:1;overflow:auto;padding:6px 14px 8px}
-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
-th{position:sticky;top:0;background:var(--pn);text-align:right;color:var(--mu);font:600 10px system-ui;letter-spacing:.7px;text-transform:uppercase;padding:5px 8px;border-bottom:1px solid var(--bd)}
-td{text-align:right;padding:4px 8px;border-bottom:1px solid #151d27}
+main{
+  display:grid;grid-template-columns:minmax(0,1fr) 350px;
+  min-height:580px;
+}
+#chartwrap{position:relative;min-height:480px;background:#090f0c}
+#chart{position:absolute;inset:0}
+aside{
+  padding:15px;background:var(--panel);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;gap:13px;
+  overflow-y:auto;
+}
+.card{
+  background:var(--panel2);border:1px solid var(--border);
+  border-radius:8px;padding:15px;
+}
+h3{
+  margin:0 0 12px;font-size:11px;color:var(--muted);
+  letter-spacing:1.4px;font-weight:700;
+}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.row b{font-family:var(--mono);font-size:16px}
+.mu{color:var(--muted)}
+.sig {
+  text-align: center;
+  font-size: 25px;
+  font-weight: 850;
+  padding: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: #0c130f;
+}
+.sig.long{color:var(--green);border-color:#247a50;background:#10261a}
+.sig.short{color:var(--red);border-color:#843b43;background:#291518}
+.convw{position:relative;margin-top:13px}
+.conv{height:12px;border-radius:8px;overflow:hidden;background:#ffffff10;position:relative}
+.z{position:absolute;top:0;bottom:0}
+.z.l{background:#f05b6677}.z.m{background:#ffffff20}.z.h{background:#25c78377}
+.ptr{position:absolute;top:-4px;height:20px;width:3px;background:white;transform:translateX(-50%)}
+.cl{position:relative;height:18px;margin-top:5px;font:10px var(--mono);color:var(--muted)}
+.cl span{position:absolute}
+#tl{transform:translateX(-100%);color:var(--red)}
+#tu{color:var(--green)}
+.mb{
+  display:grid;grid-template-columns:110px 1fr 48px;
+  gap:8px;align-items:center;margin:12px 0;font-size:11px;
+}
+.bar{height:7px;background:#26352d;border-radius:8px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;width:0;border-radius:8px;background:var(--green)}
+.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#ffffff60}
+.mb b{text-align:right;font-family:var(--mono)}
+h4{
+  font-size:10px;letter-spacing:1px;color:var(--muted);
+  margin:16px 0 8px;
+}
+.manual{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:12px 0}
+.buy{color:var(--green);border-color:#267b51}
+.sell{color:var(--red);border-color:#843b43}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:11px}
+.grid2 small{color:var(--green);font-family:var(--mono)}
+.kpi-strip{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+  background:var(--panel);border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.kpi{padding:15px 17px;border-right:1px solid var(--border)}
+.kpi span{display:block;color:var(--muted);font-size:10px;letter-spacing:1px;margin-bottom:6px}
+.kpi b{font:600 16px var(--mono)}
+#bottom{background:var(--bg)}
+.tbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:17px 22px 8px;
+}
+.tbar h3{margin:0}
+.tw{overflow:auto;padding:8px 22px 22px}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+th{
+  position:sticky;top:0;background:#111b15;text-align:right;
+  color:var(--muted);font-size:10px;letter-spacing:.8px;
+  padding:12px;border-bottom:1px solid var(--border);
+}
+td{text-align:right;padding:12px;border-bottom:1px solid #1a2820}
 th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+.up{color:var(--green)}.dn{color:var(--red)}
+.pill{display:inline-block;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700}
+.pill.long{color:var(--green);background:#173326}
+.pill.short{color:var(--red);background:#35191d}
+.prow{display:flex;justify-content:space-between;align-items:center}
+.kpi:last-child{border-right:0}
 
-@media(max-width:980px){
- body{height:auto;overflow:auto}
- main{grid-template-columns:1fr}#chartwrap{height:380px}aside{border-left:0}
- #kpis{grid-template-columns:repeat(2,1fr)}#bottom{height:auto}.tw{max-height:260px}.ctrls{margin-left:0}
+/* Chart toolbar */
+#chartwrap {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:480px;
+}
+
+.chart-toolbar {
+  min-height:54px;
+  padding:9px 14px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  background:#0c130f;
+  border-bottom:1px solid var(--border);
+  z-index:2;
+}
+
+.chart-toolbar-left,
+.chart-toolbar-right {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.chart-label {
+  color:var(--muted);
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1.2px;
+}
+
+.chart-types {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  flex-wrap:wrap;
+}
+
+.chart-type {
+  padding:6px 10px;
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--muted);
+  font-size:11px;
+  border-radius:4px;
+}
+
+.chart-type:hover {
+  color:var(--text);
+  border-color:var(--border);
+}
+
+.chart-type.active {
+  background:#153426;
+  border-color:#247a50;
+  color:#4be0a0;
+}
+
+.chart-indicator {
+  color:var(--muted);
+  font-size:9px;
+  letter-spacing:.8px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.status-dot {
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--green);
+}
+
+#chartFit {
+  padding:6px 11px;
+  font-size:11px;
+}
+
+#chart {
+  position:relative;
+  flex:1;
+  min-height:0;
+  width:100%;
+}
+
+@media(max-width:800px) {
+  .chart-toolbar {
+    align-items:flex-start;
+  }
+
+  .chart-toolbar-left {
+    width:100%;
+    align-items:flex-start;
+    flex-direction:column;
+  }
+
+  .chart-types {
+    width:100%;
+  }
+
+  .chart-type {
+    padding:6px 8px;
+  }
+
+  .chart-toolbar-right {
+    width:100%;
+    justify-content:space-between;
+  }
+}
+
+@media(max-width:1100px){
+  main{grid-template-columns:minmax(0,1fr) 320px}
+  .kpi-strip{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:800px){
+  header{padding:12px;gap:12px}
+  .ctrls{margin-left:0}
+  main{grid-template-columns:1fr}
+  #chartwrap{height:400px;min-height:400px}
+  aside{border-left:0;border-top:1px solid var(--border)}
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+}
+/* IMD PROJECT — SINGLE SCREEN DESKTOP LAYOUT */
+@media (min-width: 1101px) {
+  body {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  main {
+    height: calc(100vh - 70px);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #chartwrap {
+    height: 100%;
+    min-height: 0;
+  }
+
+  #chart {
+    min-height: 0;
+  }
+
+  .chart-toolbar {
+    min-height: 42px;
+    padding: 5px 12px;
+    gap: 8px;
+  }
+
+aside {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 7px;
+  gap: 6px;
+}
+
+.card {
+  padding: 8px;
+}
+
+aside h3 {
+  margin-bottom: 5px;
+}
 }
 </style>
 </head>
+
 <body>
+
 <header>
-  <div class="brand">EUR/USD<small>T+5 Stacked Ensemble · Blind-Test Replay</small></div>
-  <div class="tick"><span id="date">—</span><span id="price">—</span><span id="chg"></span></div>
-  <span id="badge" class="badge wait">CONNECTING…</span>
+  <div class="brand">
+    QUANT<span style="color:var(--green)">.</span>TERMINAL
+    <small>EUR/USD · AI TRADING SYSTEM</small>
+  </div>
+
+  <div class="tick">
+    <span id="date">—</span>
+    <span id="price">—</span>
+    <span id="chg"></span>
+  </div>
+
+  <span id="badge" class="badge wait">CONNECTING...</span>
+
   <div class="ctrls">
     <button id="play" disabled>▶ Play</button>
-    <button id="pause" disabled>❚❚ Pause</button>
-    <button id="step" disabled>Step +1 Day</button>
-    <button id="reset" disabled>Reset</button>
-    <div class="seg" id="speed"><button data-s="1" class="on">1x</button><button data-s="2">2x</button><button data-s="5">5x</button></div>
+    <button id="pause" disabled>Ⅱ Pause</button>
+    <button id="step" disabled>Step +1</button>
+    <button id="reset" disabled>↻ Reset</button>
+    <div class="seg" id="speed">
+      <button data-s="1" class="on">1x</button>
+      <button data-s="2">2x</button>
+      <button data-s="5">5x</button>
+    </div>
   </div>
 </header>
+
 <div id="banner" hidden></div>
 
 <main>
-  <section id="chartwrap"><div id="chart"></div></section>
+  <section id="chartwrap">
+
+  <div class="chart-toolbar">
+    <div class="chart-toolbar-left">
+      <span class="chart-label">PRICE CHART</span>
+
+      <div class="chart-types" id="chartTypes">
+        <button class="chart-type active" data-chart="candles" title="Candlestick">
+          Candles
+        </button>
+        <button class="chart-type" data-chart="hollow" title="Hollow candles">
+          Hollow
+        </button>
+        <button class="chart-type" data-chart="bars" title="OHLC bars">
+          Bars
+        </button>
+        <button class="chart-type" data-chart="line" title="Normal line">
+          Line
+        </button>
+        <button class="chart-type" data-chart="dashed" title="Dashed line">
+          Dotted
+        </button>
+        <button class="chart-type" data-chart="area" title="Area chart">
+          Area
+        </button>
+        <button class="chart-type" data-chart="baseline" title="Baseline chart">
+          Baseline
+        </button>
+      </div>
+    </div>
+
+    <div class="chart-toolbar-right">
+      <span class="chart-indicator">
+        <span class="status-dot"></span>
+        HISTORICAL REPLAY
+      </span>
+      <button id="chartFit" title="Fit chart to available data">Fit</button>
+    </div>
+  </div>
+
+  <div id="chart"></div>
+</section>
+
   <aside>
+
     <section class="card">
-      <h3>AI Signal &amp; Consensus</h3>
+      <h3>01 / AI MARKET INTELLIGENCE</h3>
       <div id="sig" class="sig hold">—</div>
-      <div class="row"><span class="mu">Ensemble probability</span><b id="ens">—</b></div>
+
+      <div class="row">
+        <span class="mu">Ensemble probability</span>
+        <b id="ens">—</b>
+      </div>
+
       <div class="convw">
-        <div class="conv"><div id="zl" class="z l"></div><div id="zm" class="z m"></div><div id="zh" class="z h"></div></div>
+        <div class="conv">
+          <div id="zl" class="z l"></div>
+          <div id="zm" class="z m"></div>
+          <div id="zh" class="z h"></div>
+        </div>
         <div id="ptr" class="ptr" hidden></div>
       </div>
-      <div class="cl"><span id="tl"></span><span id="tu"></span></div>
-      <h4>Model Probabilities</h4>
-      <div class="mb"><span>LightGBM</span><div class="bar"><i id="b-lgbm"></i></div><b id="v-lgbm">—</b></div>
-      <div class="mb"><span>CatBoost</span><div class="bar"><i id="b-cb"></i></div><b id="v-cb">—</b></div>
-      <div class="mb"><span>Two-Tower Transformer</span><div class="bar"><i id="b-tf"></i></div><b id="v-tf">—</b></div>
+
+      <div class="cl">
+        <span id="tl"></span>
+        <span id="tu"></span>
+      </div>
+
+      <h4>MODEL CONSENSUS</h4>
+
+      <div class="mb">
+        <span>LightGBM</span>
+        <div class="bar"><i id="b-lgbm"></i></div>
+        <b id="v-lgbm">—</b>
+      </div>
+      <div class="mb">
+        <span>CatBoost</span>
+        <div class="bar"><i id="b-cb"></i></div>
+        <b id="v-cb">—</b>
+      </div>
+      <div class="mb">
+        <span>Transformer</span>
+        <div class="bar"><i id="b-tf"></i></div>
+        <b id="v-tf">—</b>
+      </div>
     </section>
 
     <section class="card">
-      <h3>Execution &amp; Risk</h3>
-      <div class="seg wide" id="mode"><button data-m="auto" class="on">AI Auto-Pilot</button><button data-m="manual">Manual Mode</button></div>
+      <h3>02 / EXECUTION CONTROL</h3>
+
+      <div class="seg wide" id="mode">
+        <button data-m="auto" class="on">AI AUTO</button>
+        <button data-m="manual">MANUAL</button>
+      </div>
+
       <div class="manual">
-        <button id="buy" class="buy" disabled>Buy</button>
-        <button id="sell" class="sell" disabled>Sell</button>
-        <button id="close" disabled>Close</button>
+        <button id="buy" class="buy" disabled>BUY</button>
+        <button id="sell" class="sell" disabled>SELL</button>
+        <button id="close" disabled>CLOSE</button>
       </div>
+
+      <h4>RISK PARAMETERS</h4>
       <div class="grid2">
-        <label>Starting Capital ($)<input id="cap" type="number" value="10000" min="100" step="100"></label>
-        <label>Lot Size<input id="lot" type="number" value="0.20" min="0.01" step="0.01"><small id="pipval">$2.00 / pip</small></label>
-        <label>Spread (pips)<input id="spread" type="number" value="1.5" min="0" step="0.1"></label>
-        <label>Hold Horizon (days)<input id="hold" type="number" value="5" min="1" max="30" step="1"></label>
+        <label>
+          Starting Capital ($)
+          <input id="cap" type="number" value="10000" min="100" step="100">
+        </label>
+        <label>
+          Lot Size
+          <input id="lot" type="number" value="0.20" min="0.01" step="0.01">
+          <small id="pipval">$2.00 / pip</small>
+        </label>
+        <label>
+          Spread (pips)
+          <input id="spread" type="number" value="1.5" min="0" step="0.1">
+        </label>
+        <label>
+          Hold Horizon (days)
+          <input id="hold" type="number" value="5" min="1" max="30" step="1">
+        </label>
       </div>
-      <h4>Active Position</h4>
+
+      <h4>ACTIVE POSITION</h4>
       <div id="pos"></div>
     </section>
+
   </aside>
 </main>
 
 <section id="bottom">
-  <div id="kpis">
-    <div class="kpi"><span>Equity</span><b id="k-eq">—</b></div>
-    <div class="kpi"><span>Net P&amp;L</span><b id="k-pnl">—</b></div>
-    <div class="kpi"><span>Net Pips</span><b id="k-pips">—</b></div>
-    <div class="kpi"><span>Win Rate</span><b id="k-win">—</b></div>
-    <div class="kpi"><span>Profit Factor</span><b id="k-pf">—</b></div>
-    <div class="kpi"><span>Sharpe (Ann.)</span><b id="k-sh">—</b></div>
-    <div class="kpi"><span>Max Drawdown</span><b id="k-dd">—</b></div>
+
+  <div class="kpi-strip" id="kpis">
+    <div class="kpi"><span>EQUITY</span><b id="k-eq">—</b></div>
+    <div class="kpi"><span>NET P&L</span><b id="k-pnl">—</b></div>
+    <div class="kpi"><span>NET PIPS</span><b id="k-pips">—</b></div>
+    <div class="kpi"><span>WIN RATE</span><b id="k-win">—</b></div>
+    <div class="kpi"><span>PROFIT FACTOR</span><b id="k-pf">—</b></div>
+    <div class="kpi"><span>SHARPE RATIO</span><b id="k-sh">—</b></div>
+    <div class="kpi"><span>MAX DRAWDOWN</span><b id="k-dd">—</b></div>
   </div>
-  <div class="tbar"><h3>Trade History</h3><button id="export">Export CSV</button></div>
+
+  <div class="tbar">
+    <h3>03 / EXECUTION HISTORY</h3>
+    <button id="export">↓ EXPORT CSV</button>
+  </div>
+
   <div class="tw">
     <table>
-      <thead><tr><th>Entry Date</th><th>Exit Date</th><th>Direction</th><th>Entry Price</th><th>Exit Price</th><th>AI Prob</th><th>Net Pips</th><th>Net P&amp;L ($)</th></tr></thead>
+      <thead>
+        <tr>
+          <th>ENTRY DATE</th>
+          <th>EXIT DATE</th>
+          <th>DIRECTION</th>
+          <th>ENTRY PRICE</th>
+          <th>EXIT PRICE</th>
+          <th>AI PROBABILITY</th>
+          <th>NET PIPS</th>
+          <th>NET P&L ($)</th>
+        </tr>
+      </thead>
       <tbody id="tbody"></tbody>
     </table>
   </div>
+
 </section>
 
 <script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="app.js"></script>
+
 </body>
 </html>

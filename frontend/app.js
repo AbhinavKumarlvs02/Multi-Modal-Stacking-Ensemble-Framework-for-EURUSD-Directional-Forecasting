@@ -20,15 +20,171 @@ const chart = LightweightCharts.createChart($("chart"), {
   timeScale: { borderColor: "#1f2a37", rightOffset: 6, barSpacing: 9 },
   crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
 });
-const series = chart.addSeries(LightweightCharts.CandlestickSeries, {
-  upColor: GREEN, downColor: RED, borderVisible: false, wickUpColor: GREEN, wickDownColor: RED,
-  priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
+let series = chart.addSeries(LightweightCharts.CandlestickSeries, {
+  upColor: GREEN,
+  downColor: RED,
+  borderVisible: false,
+  wickUpColor: GREEN,
+  wickDownColor: RED,
+  priceFormat: {
+    type: "price", 
+    precision: 5,
+    minMove: 0.00001
+  }
 });
-const markers = LightweightCharts.createSeriesMarkers(series, []);
+
+let markers = LightweightCharts.createSeriesMarkers(series, []);
+
+function chartPoint(b, type = chartType) {
+  if (["line", "dashed", "area", "baseline"].includes(type)) {
+    return { time: b.date, value: b.close };
+  }
+
+  return {
+    time: b.date,
+    open: b.open,
+    high: b.high,
+    low: b.low,
+    close: b.close
+  };
+}
+
+function createChartSeries(type) {
+  const L = LightweightCharts;
+
+  if (type === "candles") {
+    return chart.addSeries(L.CandlestickSeries, {
+      upColor: GREEN,
+      downColor: RED,
+      borderVisible: false,
+      wickUpColor: GREEN,
+      wickDownColor: RED,
+      priceFormat: { type: "price", precision: 5, minMove: 0.00001 }
+    });
+  }
+
+  if (type === "hollow") {
+    return chart.addSeries(L.CandlestickSeries, {
+      upColor: "transparent",
+      downColor: "transparent",
+      borderUpColor: GREEN,
+      borderDownColor: RED,
+      wickUpColor: GREEN,
+      wickDownColor: RED,
+      priceFormat: { type: "price", precision: 5, minMove: 0.00001 }
+    });
+  }
+
+  if (type === "bars") {
+    return chart.addSeries(L.BarSeries, {
+      upColor: GREEN,
+      downColor: RED,
+      priceFormat: { type: "price", precision: 5, minMove: 0.00001 }
+    });
+  }
+
+  if (type === "line" || type === "dashed") {
+    return chart.addSeries(L.LineSeries, {
+      color: GREEN,
+      lineWidth: 2,
+      lineStyle: type === "dashed" ? L.LineStyle.Dashed : L.LineStyle.Solid,
+      priceLineVisible: false,
+      lastValueVisible: true,
+      priceFormat: { type: "price", precision: 5, minMove: 0.00001 }
+    });
+  }
+
+  if (type === "area") {
+    return chart.addSeries(L.AreaSeries, {
+      lineColor: GREEN,
+      topColor: "rgba(34, 197, 94, 0.30)",
+      bottomColor: "rgba(34, 197, 94, 0.02)",
+      priceFormat: { type: "price", precision: 5, minMove: 0.00001 }
+    });
+  }
+
+  if (type === "baseline") {
+    const baselineSeries = chart.addSeries(L.BaselineSeries, {
+      baseValue: {
+  type: "price",
+  price: D.length
+    ? D.reduce((sum, bar) => sum + bar.close, 0) / D.length
+    : 1.0
+},
+      topLineColor: GREEN,
+      topFillColor1: "rgba(34, 197, 94, 0.25)",
+      topFillColor2: "rgba(34, 197, 94, 0.02)",
+      bottomLineColor: RED,
+      bottomFillColor1: "rgba(239, 68, 68, 0.02)",
+      bottomFillColor2: "rgba(239, 68, 68, 0.20)",
+      priceFormat: { type: "price", precision: 5, minMove: 0.00001 }
+    });  
+
+    const averagePrice = D.length
+  ? D.reduce((sum, bar) => sum + bar.close, 0) / D.length
+  : 1.0;
+
+baselineSeries.createPriceLine({
+  price: averagePrice,
+  color: "#8b949e",
+  lineWidth: 1,
+  lineStyle: LightweightCharts.LineStyle.Dashed,
+  axisLabelVisible: true,
+  title: "AVERAGE"
+});
+
+return baselineSeries;
+  }
+
+  return chart.addSeries(L.CandlestickSeries, {
+    upColor: GREEN,
+    downColor: RED,
+    borderVisible: false,
+    wickUpColor: GREEN,
+    wickDownColor: RED
+  });
+}
+
+function setChartType(type) {
+  if (type === chartType) return;
+
+  if (S.pos?.line) {
+    series.removePriceLine(S.pos.line);
+    S.pos.line = null;
+  }
+
+  chart.removeSeries(series);
+
+  chartType = type;
+  series = createChartSeries(type);
+  markers = LightweightCharts.createSeriesMarkers(series, []);
+
+  if (i >= 0) {
+    series.setData(D.slice(0, i + 1).map(b => chartPoint(b, type)));
+  }
+
+  markers.setMarkers(S.markers || []);
+
+  if (S.pos) {
+    S.pos.line = series.createPriceLine({
+      price: S.pos.entry,
+      color: S.pos.dir > 0 ? GREEN : RED,
+      lineWidth: 1,
+      lineStyle: LightweightCharts.LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: "ENTRY"
+    });
+  }
+
+  document.querySelectorAll(".chart-type").forEach(button => {
+    button.classList.toggle("active", button.dataset.chart === type);
+  });
+}
 
 /* ---------- state ---------- */
 let D = [], TH = {}, i = -1, mode = "auto", speed = 1, playing = false, timer = null, lastN = -1;
 let dmin = 0, dmax = 1;
+let chartType = "candles";
 let S = newSim();
 
 function newSim() {
@@ -82,7 +238,7 @@ function step() {
   if (!D.length || i >= D.length - 1) return;
   i++;
   const b = D[i], last = D.length - 1;
-  series.update({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close });
+  series.update(chartPoint(b));
   if (S.pos && S.pos.exitIdx != null && i >= S.pos.exitIdx) closePos(b);
   if (mode === "auto" && !S.pos && b.signal !== "HOLD" && i + params().h <= last) openPos(b.signal === "LONG" ? 1 : -1, b, true);
   if (i === last && S.pos) closePos(b);
@@ -253,6 +409,13 @@ async function init() {
 }
 
 /* ---------- events ---------- */
+document.querySelectorAll(".chart-type").forEach(button => {
+  button.addEventListener("click", () => {
+    setChartType(button.dataset.chart);
+  });
+});
+
+$("chartFit").onclick = () => chart.timeScale().fitContent();
 $("play").onclick = play;
 $("pause").onclick = pause;
 $("step").onclick = () => { if (!playing) step(); };
